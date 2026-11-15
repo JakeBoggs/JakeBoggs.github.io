@@ -5,13 +5,23 @@
   {{- if eq .Section "posts" -}}
   <div class="article-meta">
     <span>{{ .Date.Format "January 2, 2006" }}</span>
+    {{- if .Params.externalURL }}
+      {{- with .Params.readingTime }}
+    <span>{{ . }} min read</span>
+      {{- end }}
+    {{- else }}
     <span>{{ .WordCount }} words</span>
     <span>{{ .ReadingTime }} min read</span>
+    {{- end }}
   </div>
   {{- end -}}
 
   <div class="article-content">
     {{ .Content }}
+    {{- with .Params.externalURL }}
+    {{ with $.Params.summary }}<p>{{ . }}</p>{{ end }}
+    <p><a href="{{ . }}">Read the original post</a></p>
+    {{- end }}
   </div>
 </article>
 {{ end }}

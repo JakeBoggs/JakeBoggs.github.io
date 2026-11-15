@@ -28,15 +28,7 @@
   <h2>Posts</h2>
   <div class="post-cards">
     {{- range (where .Site.RegularPages "Section" "posts").ByDate.Reverse -}}
-    <article class="post-card">
-      <a href="{{ .Permalink }}">
-        <div class="post-card-header">
-          <h3 class="post-card-title">{{ .Title }}</h3>
-          <span class="post-card-date">{{ .Date.Format "Jan 2006" }} · {{ .ReadingTime }} min</span>
-        </div>
-        {{ with .Params.summary }}<p class="post-card-summary">{{ . }}</p>{{ end }}
-      </a>
-    </article>
+    {{- partial "post-card.html" (dict "page" . "showReadingTime" true) -}}
     {{- end -}}
   </div>
 </section>

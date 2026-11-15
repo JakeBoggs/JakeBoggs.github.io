@@ -1,0 +1,17 @@
+{{- $page := .page -}}
+<article class="post-card">
+  <a href="{{ $page.Params.externalURL | default $page.Permalink }}">
+    <div class="post-card-header">
+      <h3 class="post-card-title">{{ $page.Title }}</h3>
+      <span class="post-card-date">
+        {{- $page.Date.Format "Jan 2006" -}}
+        {{- if .showReadingTime -}}
+          {{- if $page.Params.externalURL -}}
+            {{- with $page.Params.readingTime }} · {{ . }} min{{ end -}}
+          {{- else }} · {{ $page.ReadingTime }} min{{ end -}}
+        {{- end -}}
+      </span>
+    </div>
+    {{ with $page.Params.summary }}<p class="post-card-summary">{{ . }}</p>{{ end }}
+  </a>
+</article>

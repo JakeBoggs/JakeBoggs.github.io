@@ -1634,42 +1634,28 @@
   }
 
   function fittedAnnualCostMultiplier(series) {
-    const millisecondsPerDay = 24 * 60 * 60 * 1000;
-    const millisecondsPerYear = 365.2425 * 24 * 60 * 60 * 1000;
+    const millisecondsPerYear = 365.2425 * 86400000;
     let covariance = 0;
-    let yearVariance = 0;
+    let timeVariance = 0;
 
-    series.forEach(({ points }) => {
+    for (const { points } of series) {
       const events = points.filter((point) => !point.joint && !point.extension);
-      if (events.length < 2) return;
+      if (events.length < 2) continue;
 
-      const values = [];
-      let eventIndex = 0;
-      for (let timestamp = events[0].x; timestamp <= currentDateTime(); timestamp += millisecondsPerDay) {
-        while (eventIndex + 1 < events.length && events[eventIndex + 1].x <= timestamp) {
-          eventIndex += 1;
-        }
-        values.push({
-          year: timestamp / millisecondsPerYear,
-          logCost: Math.log(events[eventIndex].y),
-        });
+      const years = events.map((point) => (point.x - events[0].x) / millisecondsPerYear);
+      const logCosts = events.map((point) => Math.log(point.y));
+      const meanYear = years.reduce((sum, year) => sum + year, 0) / events.length;
+      const meanLogCost = logCosts.reduce((sum, logCost) => sum + logCost, 0) / events.length;
+
+      // Center each level separately so the fit compares costs at the same capability.
+      for (let index = 0; index < events.length; index += 1) {
+        const yearOffset = years[index] - meanYear;
+        covariance += yearOffset * (logCosts[index] - meanLogCost);
+        timeVariance += yearOffset ** 2;
       }
+    }
 
-      const meanYear = values.reduce((sum, point) => sum + point.year, 0) / values.length;
-      const meanLogCost = values.reduce((sum, point) => sum + point.logCost, 0) / values.length;
-      values.forEach((point) => {
-        covariance += (point.year - meanYear) * (point.logCost - meanLogCost);
-        yearVariance += (point.year - meanYear) ** 2;
-      });
-    });
-
-    if (!yearVariance) return null;
-    const annualLogChange = covariance / yearVariance;
-    return annualLogChange < 0 ? Math.exp(-annualLogChange) : null;
-  }
-
-  function formatAnnualCostMultiplier(value) {
-    return value < 10 ? value.toFixed(1) : value.toFixed(0);
+    return timeVariance > 0 && covariance < 0 ? Math.exp(-covariance / timeVariance) : null;
   }
 
   function renderCostLevels() {
@@ -1692,7 +1678,7 @@
     const meta = $("[data-cost-levels-meta]");
     if (meta) {
       meta.textContent = Number.isFinite(annualCostMultiplier)
-        ? `Estimated cost decrease: ${formatAnnualCostMultiplier(annualCostMultiplier)}x/year`
+        ? `Estimated cost decrease: ${annualCostMultiplier.toFixed(1)}x/year`
         : "";
     }
     const allPoints = series.flatMap((item) => item.points);

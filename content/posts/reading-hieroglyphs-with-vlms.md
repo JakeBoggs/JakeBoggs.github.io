@@ -21,6 +21,7 @@ Given a column of hieroglyphs, models must output the signs they see as [Gardine
         const ctx = canvasElement.getContext('2d');
 
         const labels = [
+            'Gemini 4 Carbon',              // 76.0
             'Gemini 4 Argon',               // 69.7
             'Gemini 3.7 Flash',             // 55.0
             'Gemini 3.8 Flash',             // 54.6
@@ -57,8 +58,9 @@ Given a column of hieroglyphs, models must output the signs they see as [Gardine
             'GPT-4o',                       // 9.5
             'Qwen 3.8 Max',                 // 5.9
         ];
-        const dataValues = [69.7, 55.0, 54.6, 52.5, 48.8, 43.6, 40.0, 39.7, 37.4, 31.4, 29.8, 29.7, 27.6, 26.0, 25.9, 24.5, 22.9, 22.8, 21.2, 20.5, 20.4, 20.3, 19.2, 18.8, 16.8, 15.7, 14.6, 14.0, 12.5, 12.3, 12.3, 11.1, 10.1, 9.5, 5.9];
+        const dataValues = [76.0, 69.7, 55.0, 54.6, 52.5, 48.8, 43.6, 40.0, 39.7, 37.4, 31.4, 29.8, 29.7, 27.6, 26.0, 25.9, 24.5, 22.9, 22.8, 21.2, 20.5, 20.4, 20.3, 19.2, 18.8, 16.8, 15.7, 14.6, 14.0, 12.5, 12.3, 12.3, 11.1, 10.1, 9.5, 5.9];
         const backgroundColors = [
+            'rgba(66, 133, 244, 0.85)', // Google (Gemini 4 Carbon)
             'rgba(66, 133, 244, 0.85)', // Google (Gemini 4 Argon)
             'rgba(66, 133, 244, 0.85)', // Google (Gemini 3.7 Flash)
             'rgba(66, 133, 244, 0.85)', // Google (Gemini 3.8 Flash)
@@ -259,3 +261,137 @@ Codes are canonicalized before comparison (`G017` -> `G17`, `aa1` -> `Aa1`) so f
 
 ## Thoughts
 Last December, after Gemini 3 was released, I had some fun using it to [translate medieval manuscripts](/posts/translating-manuscripts-with-gemini/). This made me wonder how far the models could be pushed, but I couldn't find any evaluations online, so it just stayed as a nagging idea in the back of my head. I recently had a bit of time to do more testing and this benchmark is the result. None of the current models are reliable enough yet to be used for serious research, but they're improving quickly and it seems plausible that they'll saturate this task within a generation or two. This is very interesting to me because while it is possible labs are training specifically for this task, it seems unlikely and I suspect this is an emergent capability. I plan to track this as new models are released and will update the leaderboard.
+
+<div style="width: 100%; margin: 20px auto; background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 0.75rem;">
+    <canvas id="hieroHighScoreChart"></canvas>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const canvasElement = document.getElementById('hieroHighScoreChart');
+        const ctx = canvasElement.getContext('2d');
+
+        const GOOGLE = 'rgba(66, 133, 244, 1)';
+        const OPENAI = 'rgba(16, 163, 127, 1)';
+
+        // Each model that set a new overall high score, by release date.
+        const records = [
+            { date: '2024-05-13', model: 'GPT-4o',                 score: 9.5,  color: OPENAI },
+            { date: '2025-06-17', model: 'Gemini 2.5 Pro',         score: 18.8, color: GOOGLE },
+            { date: '2025-12-17', model: 'Gemini 3 Flash Preview', score: 48.8, color: GOOGLE },
+            { date: '2026-05-19', model: 'Gemini 3.5 Flash',       score: 52.5, color: GOOGLE },
+            { date: '2026-08-13', model: 'Gemini 3.7 Flash',       score: 55.0, color: GOOGLE },
+            { date: '2026-10-13', model: 'Gemini 4 Argon',         score: 69.7, color: GOOGLE },
+            { date: '2026-11-10', model: 'Gemini 4 Carbon',        score: 76.0, color: GOOGLE },
+        ];
+        // The line holds the current record out to this date. Bump it when the leaderboard is updated.
+        const asOf = Date.parse('2026-11-15');
+
+        const points = records.map(r => ({ x: Date.parse(r.date), y: r.score }));
+        points.push({ x: asOf, y: records[records.length - 1].score });
+        const fmtMonth = (v) => new Date(v).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+        // Model name and score beside each record point. A label sits above its point and ends
+        // just left of it, where a rising staircase is always empty. It slides right if it would
+        // cross the left edge, and moves up if it would cover another label; a short leader ties
+        // a moved label back to its point.
+        const recordLabels = {
+            id: 'recordLabels',
+            afterDatasetsDraw(chart) {
+                const { ctx, chartArea } = chart;
+                const meta = chart.getDatasetMeta(0);
+                const h = 14, placed = [];
+                ctx.save();
+                ctx.font = '600 11px system-ui, -apple-system, "Segoe UI", sans-serif';
+                ctx.textBaseline = 'bottom';
+                records.forEach((r, i) => {
+                    const pt = meta.data[i];
+                    const text = `${r.model}  ${r.score.toFixed(1)}%`;
+                    const w = ctx.measureText(text).width;
+                    const x = Math.max(pt.x - 8 - w, chartArea.left + 2);
+                    const y0 = pt.y - 7;
+                    let y = y0, moved = true;
+                    while (moved) {
+                        moved = false;
+                        for (const b of placed) {
+                            if (x < b.x + b.w + 4 && x + w + 4 > b.x && y - h < b.y && y > b.y - h) {
+                                y = b.y - h - 2;
+                                moved = true;
+                            }
+                        }
+                    }
+                    placed.push({ x, y, w });
+                    if (y < y0 - 4) {
+                        ctx.strokeStyle = '#b8b2a5';
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(Math.min(x + w + 2, pt.x - 2), y - h / 2);
+                        ctx.lineTo(pt.x, pt.y - 6);
+                        ctx.stroke();
+                    }
+                    ctx.fillStyle = '#2b2a27';
+                    ctx.fillText(text, x, y);
+                });
+                ctx.restore();
+            }
+        };
+
+        canvasElement.style.height = '420px';
+
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                datasets: [{
+                    label: 'High score',
+                    data: points,
+                    stepped: 'before',
+                    borderColor: '#3a3835',
+                    borderWidth: 2,
+                    pointRadius: points.map((_, i) => i < records.length ? 5 : 0),
+                    pointHoverRadius: points.map((_, i) => i < records.length ? 7 : 0),
+                    pointBackgroundColor: points.map((_, i) => i < records.length ? records[i].color : 'transparent'),
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'nearest', intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    title: { display: true, text: 'High score over time', font: { size: 18 } },
+                    tooltip: {
+                        filter: (item) => item.dataIndex < records.length,
+                        callbacks: {
+                            title: (items) => items.length ? records[items[0].dataIndex].model : '',
+                            label: (c) => `Sign accuracy: ${c.parsed.y.toFixed(1)}% (released ${fmtMonth(c.parsed.x)})`
+                        }
+                    }
+                },
+                scales: {
+                    y: { beginAtZero: true, max: 100, title: { display: true, text: 'Sign accuracy (%)' } },
+                    x: {
+                        type: 'linear',
+                        min: Date.parse('2024-03-01'),
+                        max: asOf + 30 * 864e5,
+                        grid: { display: false },
+                        afterBuildTicks: (axis) => {
+                            const ticks = [];
+                            const months = axis.maxWidth < 420 ? [0] : [0, 6];
+                            for (let y = 2024; y <= 2030; y++) {
+                                for (const m of months) {
+                                    const v = Date.UTC(y, m, 1);
+                                    if (v >= axis.min && v <= axis.max) ticks.push({ value: v });
+                                }
+                            }
+                            axis.ticks = ticks;
+                        },
+                        ticks: { maxRotation: 0, callback: (v) => fmtMonth(v) }
+                    }
+                }
+            },
+            plugins: [recordLabels]
+        });
+    });
+</script>
