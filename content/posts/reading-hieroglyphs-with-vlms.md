@@ -21,11 +21,13 @@ Given a column of hieroglyphs, models must output the signs they see as [Gardine
         const ctx = canvasElement.getContext('2d');
 
         const labels = [
+            'Gemini 4 Neon',                // 77.2
             'Gemini 4 Carbon',              // 76.0
             'Gemini 4 Argon',               // 69.7
             'Gemini 3.7 Flash',             // 55.0
             'Gemini 3.8 Flash',             // 54.6
             'Gemini 3.5 Flash',             // 52.5
+            'GPT-6.2 Astra',                // 50.2
             'Gemini 3 Flash Preview',       // 48.8
             'Fable 5.2',                    // 43.6
             'GPT-6 Astra',                  // 40.0
@@ -58,13 +60,15 @@ Given a column of hieroglyphs, models must output the signs they see as [Gardine
             'GPT-4o',                       // 9.5
             'Qwen 3.8 Max',                 // 5.9
         ];
-        const dataValues = [76.0, 69.7, 55.0, 54.6, 52.5, 48.8, 43.6, 40.0, 39.7, 37.4, 31.4, 29.8, 29.7, 27.6, 26.0, 25.9, 24.5, 22.9, 22.8, 21.2, 20.5, 20.4, 20.3, 19.2, 18.8, 16.8, 15.7, 14.6, 14.0, 12.5, 12.3, 12.3, 11.1, 10.1, 9.5, 5.9];
+        const dataValues = [77.2, 76.0, 69.7, 55.0, 54.6, 52.5, 50.2, 48.8, 43.6, 40.0, 39.7, 37.4, 31.4, 29.8, 29.7, 27.6, 26.0, 25.9, 24.5, 22.9, 22.8, 21.2, 20.5, 20.4, 20.3, 19.2, 18.8, 16.8, 15.7, 14.6, 14.0, 12.5, 12.3, 12.3, 11.1, 10.1, 9.5, 5.9];
         const backgroundColors = [
+            'rgba(66, 133, 244, 0.85)', // Google (Gemini 4 Neon)
             'rgba(66, 133, 244, 0.85)', // Google (Gemini 4 Carbon)
             'rgba(66, 133, 244, 0.85)', // Google (Gemini 4 Argon)
             'rgba(66, 133, 244, 0.85)', // Google (Gemini 3.7 Flash)
             'rgba(66, 133, 244, 0.85)', // Google (Gemini 3.8 Flash)
             'rgba(66, 133, 244, 0.85)', // Google (Gemini 3.5 Flash)
+            'rgba(16, 163, 127, 0.85)', // OpenAI (GPT-6.2 Astra)
             'rgba(66, 133, 244, 0.85)', // Google (Gemini 3 Flash Preview)
             'rgba(217, 119, 87, 0.85)', // Anthropic (Fable 5.2)
             'rgba(16, 163, 127, 0.85)', // OpenAI (GPT-6 Astra)
@@ -283,9 +287,10 @@ Last December, after Gemini 3 was released, I had some fun using it to [translat
             { date: '2026-08-13', model: 'Gemini 3.7 Flash',       score: 55.0, color: GOOGLE },
             { date: '2026-10-13', model: 'Gemini 4 Argon',         score: 69.7, color: GOOGLE },
             { date: '2026-11-10', model: 'Gemini 4 Carbon',        score: 76.0, color: GOOGLE },
+            { date: '2026-11-18', model: 'Gemini 4 Neon',          score: 77.2, color: GOOGLE },
         ];
         // The line holds the current record out to this date. Bump it when the leaderboard is updated.
-        const asOf = Date.parse('2026-11-15');
+        const asOf = Date.parse('2026-11-23');
 
         const points = records.map(r => ({ x: Date.parse(r.date), y: r.score }));
         points.push({ x: asOf, y: records[records.length - 1].score });
